@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "interval_hours": 6,
+  "max_pages": 10,
+  "run_on_startup": false,
+  "quiet_mode": false,
+  "schedule_times": [
+    "06:00",
+    "12:00",
+    "18:00"
+  ],
+  "use_interval": true,
+  "max_execution_time": 300
+}

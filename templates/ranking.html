@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking - My Crawler - TabNews{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="fas fa-trophy"></i> Ranking das Melhores Ideias</h1>
+        <p class="lead">Posts PITCH classificados por score calculado com base em tabcoins, comentários, data e qualidade do conteúdo.</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-info-circle"></i> Como funciona o Score?</h5>
+                <p class="mb-0">O score é calculado considerando:</p>
+                <ul class="mb-0">
+                    <li><strong>Tabcoins (40%)</strong>: Popularidade na comunidade</li>
+                    <li><strong>Comentários (30%)</strong>: Engajamento e discussão</li>
+                    <li><strong>Data (30%)</strong>: Posts mais recentes têm maior peso</li>
+                    <li><strong>Bônus</strong>: Qualidade do conteúdo, links, estrutura do texto</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ranking-loading" class="loading">
+    <div class="spinner-border" role="status">
+        <span class="visually-hidden">Carregando ranking...</span>
+    </div>
+    <p>Calculando ranking...</p>
+</div>
+
+<div id="ranking-container" style="display: none;">
+    <!-- Ranking será carregado aqui -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadRanking() {
+    try {
+        const response = await fetch('/api/ranking?limit=50');
+        const data = await response.json();
+        
+        if (data.success) {
+            displayRanking(data.ranking);
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (error) {
+        console.error('Erro ao carregar ranking:', error);
+        document.getElementById('ranking-container').innerHTML = 
+            '<div class="alert alert-danger">Erro ao carregar ranking. Verifique se o crawler foi executado.</div>';
+    } finally {
+        document.getElementById('ranking-loading').style.display = 'none';
+        document.getElementById('ranking-container').style.display = 'block';
+    }
+}
+
+function displayRanking(ranking) {
+    const container = document.getElementById('ranking-container');
+    
+    if (ranking.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">Nenhum post encontrado no ranking.</div>';
+        return;
+    }
+    
+    // Top 3
+    const top3 = ranking.slice(0, 3);
+    let top3Html = '<div class="row mb-4"><div class="col-12"><h3><i class="fas fa-medal"></i> Top 3</h3></div>';
+    
+    top3.forEach((post, index) => {
+        const medals = ['🥇', '🥈', '🥉'];
+        const podiumClasses = ['podium-gold', 'podium-silver', 'podium-bronze'];
+        
+        top3Html += `
+            <div class="col-md-4 mb-3">
+                <div class="card border-3 h-100" style="border-color: ${index === 0 ? 'var(--gold)' : index === 1 ? 'var(--silver)' : 'var(--bronze)'} !important;">
+                    <div class="card-header ${podiumClasses[index]} text-center">
+                        <h4>${medals[index]} ${index + 1}º Lugar</h4>
+                        <h5 class="mb-0">Score: ${post.score}</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">${post.title || 'Sem título'}</h6>
+                        <p class="text-muted small">Por: <strong>${post.owner_username || 'Anônimo'}</strong> • ${new Date(post.published_at).toLocaleDateString('pt-BR')}</p>
+                        <div class="mb-2">
+                            <span class="badge bg-primary me-1">
+                                <i class="fas fa-coins"></i> ${post.tabcoins || 0}
+                            </span>
+                            <span class="badge bg-secondary me-1">
+                                <i class="fas fa-comments"></i> ${post.children_deep_count || 0}
+                            </span>
+                        </div>
+                        <p class="card-text small">${(post.body || '').substring(0, 120)}${(post.body || '').length > 120 ? '...' : ''}</p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="${post.url || '#'}" target="_blank" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-external-link-alt"></i> Ver no TabNews
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    top3Html += '</div>';
+    
+    // Resto do ranking
+    let rankingHtml = '<div class="row"><div class="col-12"><h3><i class="fas fa-list-ol"></i> Ranking Completo</h3></div></div>';
+    rankingHtml += '<div class="table-responsive"><table class="table table-hover">';
+    rankingHtml += `
+        <thead class="table-dark">
+            <tr>
+                <th>Pos.</th>
+                <th>Título</th>
+                <th>Autor</th>
+                <th>Score</th>
+                <th>Tabcoins</th>
+                <th>Comentários</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+    
+    ranking.forEach((post, index) => {
+        const position = index + 1;
+        let positionBadge = '';
+        
+        if (position <= 3) {
+            const podiumStyles = [
+                'background: var(--gold); color: var(--blue-dark); border: 1px solid var(--gold);',
+                'background: var(--silver); color: var(--blue-dark); border: 1px solid var(--silver);',
+                'background: var(--bronze); color: var(--white-pure); border: 1px solid var(--bronze);'
+            ];
+            positionBadge = `<span class="badge fs-6" style="${podiumStyles[index]}">${position}</span>`;
+        } else if (position <= 10) {
+            positionBadge = `<span class="badge bg-success fs-6">${position}</span>`;
+        } else {
+            positionBadge = `<span class="badge bg-light text-dark fs-6">${position}</span>`;
+        }
+        
+        rankingHtml += `
+            <tr>
+                <td>${positionBadge}</td>
+                <td>
+                    <div class="fw-bold">${(post.title || 'Sem título').substring(0, 60)}${(post.title || '').length > 60 ? '...' : ''}</div>
+                    <small class="text-muted">${formatDate(post.published_at)}</small>
+                </td>
+                <td><a href="https://www.tabnews.com.br/${post.owner_username}" target="_blank" class="text-decoration-none"><span class="badge author-badge">${post.owner_username || 'Anônimo'}</span></a></td>
+                <td><span class="badge score-badge">${post.score}</span></td>
+                <td><span class="badge bg-warning text-dark">${post.tabcoins || 0}</span></td>
+                <td><span class="badge bg-secondary">${post.children_deep_count || 0}</span></td>
+                <td>
+                    <a href="${post.url || '#'}" target="_blank" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </td>
+            </tr>
+        `;
+    });
+    
+    rankingHtml += '</tbody></table></div>';
+    
+    container.innerHTML = top3Html + rankingHtml;
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Data não disponível';
+    
+    try {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('pt-BR');
+    } catch {
+        return 'Data inválida';
+    }
+}
+
+// Inicializar página
+document.addEventListener('DOMContentLoaded', function() {
+    loadRanking();
+});
+</script>
+{% endblock %}

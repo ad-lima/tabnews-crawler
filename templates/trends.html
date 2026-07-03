@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}Tendências - My Crawler - TabNews{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="fas fa-chart-line"></i> Análise de Tendências</h1>
+        <p class="lead">Descubra as tecnologias e conceitos mais mencionados nas ideias PITCH.</p>
+    </div>
+</div>
+
+<div id="trends-loading" class="loading">
+    <div class="spinner-border" role="status">
+        <span class="visually-hidden">Analisando tendências...</span>
+    </div>
+    <p>Analisando tendências...</p>
+</div>
+
+<div id="trends-container" style="display: none;">
+    <!-- Tendências serão carregadas aqui -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadTrends() {
+    try {
+        const response = await fetch('/api/trends');
+        const data = await response.json();
+        
+        if (data.success) {
+            displayTrends(data.trends);
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (error) {
+        console.error('Erro ao carregar tendências:', error);
+        document.getElementById('trends-container').innerHTML = 
+            '<div class="alert alert-danger">Erro ao carregar tendências. Verifique se o crawler foi executado.</div>';
+    } finally {
+        document.getElementById('trends-loading').style.display = 'none';
+        document.getElementById('trends-container').style.display = 'block';
+    }
+}
+
+function displayTrends(trends) {
+    const container = document.getElementById('trends-container');
+    
+    let html = '';
+    
+    // Estatísticas gerais
+    html += `
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3><i class="fas fa-chart-bar"></i> Visão Geral</h3>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-file-alt fa-2x mb-2"></i>
+                        <h4>${trends.total_posts || 0}</h4>
+                        <p class="mb-0">Total de Posts</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-coins fa-2x mb-2"></i>
+                        <h4>${(trends.avg_tabcoins || 0).toFixed(1)}</h4>
+                        <p class="mb-0">Média Tabcoins</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-comments fa-2x mb-2"></i>
+                        <h4>${(trends.avg_comments || 0).toFixed(1)}</h4>
+                        <p class="mb-0">Média Comentários</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-users fa-2x mb-2"></i>
+                        <h4>${trends.top_authors?.length || 0}</h4>
+                        <p class="mb-0">Autores Ativos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Gráficos lado a lado
+    html += `
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-code"></i> Tecnologias Mais Mencionadas</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="techChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-business-time"></i> Conceitos de Negócio</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="businessChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Listas detalhadas
+    html += `
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-laptop-code"></i> Top Tecnologias</h5>
+                    </div>
+                    <div class="card-body">
+                        ${createTrendList(trends.tech_trends, 'primary')}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-pie"></i> Top Conceitos de Negócio</h5>
+                    </div>
+                    <div class="card-body">
+                        ${createTrendList(trends.business_trends, 'success')}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Autores mais ativos
+    if (trends.top_authors && trends.top_authors.length > 0) {
+        html += `
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-user-friends"></i> Autores Mais Ativos</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                ${trends.top_authors.slice(0, 10).map((author, index) => `
+                                    <div class="col-md-6 col-lg-4 mb-2">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-secondary me-2">${index + 1}</span>
+                                            <strong>${author[0]}</strong>
+                                            <span class="badge bg-primary ms-auto">${author[1]} posts</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Timeline de posts por mês
+    if (trends.posts_by_month && Object.keys(trends.posts_by_month).length > 0) {
+        html += `
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-calendar-alt"></i> Posts por Mês</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="timelineChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+    
+    // Criar gráficos
+    createCharts(trends);
+}
+
+function createTrendList(trends, color) {
+    if (!trends || Object.keys(trends).length === 0) {
+        return '<p class="text-muted">Nenhuma tendência encontrada.</p>';
+    }
+    
+    const entries = Object.entries(trends).slice(0, 10);
+    const maxCount = Math.max(...entries.map(([_, count]) => count));
+    
+    return entries.map(([term, count]) => {
+        const percentage = (count / maxCount) * 100;
+        return `
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold">${term}</span>
+                    <span class="badge bg-${color}">${count}</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-${color}" style="width: ${percentage}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function createCharts(trends) {
+    // Gráfico de tecnologias
+    if (trends.tech_trends && Object.keys(trends.tech_trends).length > 0) {
+        const techCtx = document.getElementById('techChart').getContext('2d');
+        const techEntries = Object.entries(trends.tech_trends).slice(0, 8);
+        
+        new Chart(techCtx, {
+            type: 'doughnut',
+            data: {
+                labels: techEntries.map(([term, _]) => term),
+                datasets: [{
+                    data: techEntries.map(([_, count]) => count),
+                    backgroundColor: [
+                        '#007bff', '#0056b3', '#004085', '#002752',
+                        '#6610f2', '#6f42c1', '#e83e8c', '#fd7e14'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de negócios
+    if (trends.business_trends && Object.keys(trends.business_trends).length > 0) {
+        const businessCtx = document.getElementById('businessChart').getContext('2d');
+        const businessEntries = Object.entries(trends.business_trends).slice(0, 8);
+        
+        new Chart(businessCtx, {
+            type: 'bar',
+            data: {
+                labels: businessEntries.map(([term, _]) => term),
+                datasets: [{
+                    label: 'Menções',
+                    data: businessEntries.map(([_, count]) => count),
+                    backgroundColor: '#28a745',
+                    borderColor: '#1e7e34',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de timeline
+    if (trends.posts_by_month && Object.keys(trends.posts_by_month).length > 0) {
+        const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+        const sortedMonths = Object.entries(trends.posts_by_month).sort(([a], [b]) => a.localeCompare(b));
+        
+        new Chart(timelineCtx, {
+            type: 'line',
+            data: {
+                labels: sortedMonths.map(([month, _]) => {
+                    const [year, monthNum] = month.split('-');
+                    const date = new Date(year, monthNum - 1);
+                    return date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+                }),
+                datasets: [{
+                    label: 'Posts por Mês',
+                    data: sortedMonths.map(([_, count]) => count),
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Inicializar página
+document.addEventListener('DOMContentLoaded', function() {
+    loadTrends();
+});
+</script>
+{% endblock %}

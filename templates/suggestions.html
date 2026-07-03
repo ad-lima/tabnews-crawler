@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}Sugestões - My Crawler - TabNews{% endblock %}
+
+{% block content %}
+<style>
+.suggestion-card {
+    border: 1px solid var(--gray-medium) !important;
+    border-radius: var(--border-radius) !important;
+    box-shadow: var(--shadow-light) !important;
+    transition: var(--transition-normal) !important;
+}
+
+.suggestion-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-medium) !important;
+}
+
+.suggestion-card .card-header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, #2a3447 100%) !important;
+    color: var(--white-pure) !important;
+    border-bottom: 1px solid var(--gray-medium) !important;
+}
+
+.suggestion-card .card-header h6 {
+    color: var(--white-pure) !important;
+}
+
+.suggestion-card .badge {
+    background: var(--blue-dark) !important;
+    color: var(--white-pure) !important;
+}
+
+.suggestion-card .btn {
+    border-color: var(--blue-dark) !important;
+    color: var(--blue-dark) !important;
+    background: var(--white-pure) !important;
+}
+
+.suggestion-card .btn:hover {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, #2a3447 100%) !important;
+    border-color: var(--gold-metallic) !important;
+    color: var(--white-pure) !important;
+    transform: translateY(-1px);
+}
+
+.tips-card {
+    border: 1px solid var(--gray-medium) !important;
+    border-radius: var(--border-radius) !important;
+    box-shadow: var(--shadow-light) !important;
+}
+
+.tips-card .card-header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, #2a3447 100%) !important;
+    color: var(--white-pure) !important;
+    border-bottom: 1px solid var(--gray-medium) !important;
+}
+
+.tips-card .card-header h5 {
+    color: var(--white-pure) !important;
+}
+</style>
+<div class="row">
+    <div class="col-12">
+        <h1><i class="fas fa-lightbulb"></i> Sugestões de Novas Ideias</h1>
+        <p class="lead">Baseado na análise das tendências, aqui estão algumas sugestões de ideias para novos projetos PITCH.</p>
+    </div>
+</div>
+
+<div id="suggestions-loading" class="loading">
+    <div class="spinner-border" role="status">
+        <span class="visually-hidden">Gerando sugestões...</span>
+    </div>
+    <p>Analisando dados e gerando sugestões...</p>
+</div>
+
+<div id="suggestions-container" style="display: none;">
+    <!-- Sugestões serão carregadas aqui -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadSuggestions() {
+    try {
+        const response = await fetch('/api/suggestions');
+        const data = await response.json();
+        
+        if (data.success) {
+            displaySuggestions(data.suggestions);
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (error) {
+        console.error('Erro ao carregar sugestões:', error);
+        document.getElementById('suggestions-container').innerHTML = 
+            '<div class="alert alert-danger">Erro ao carregar sugestões. Verifique se o crawler foi executado.</div>';
+    } finally {
+        document.getElementById('suggestions-loading').style.display = 'none';
+        document.getElementById('suggestions-container').style.display = 'block';
+    }
+}
+
+function displaySuggestions(suggestions) {
+    const container = document.getElementById('suggestions-container');
+    
+    if (suggestions.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">Nenhuma sugestão disponível no momento.</div>';
+        return;
+    }
+    
+    // Agrupar sugestões por categoria
+    const groupedSuggestions = suggestions.reduce((groups, suggestion) => {
+        const category = suggestion.category || 'Outras';
+        if (!groups[category]) {
+            groups[category] = [];
+        }
+        groups[category].push(suggestion);
+        return groups;
+    }, {});
+    
+    let html = `
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h5><i class="fas fa-info-circle"></i> Como usar essas sugestões</h5>
+                    <p class="mb-0">
+                        Estas sugestões são baseadas na análise das tendências identificadas nos posts PITCH existentes. 
+                        Use-as como inspiração para criar novos projetos ou identificar oportunidades de mercado.
+                    </p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Estatísticas das sugestões
+    const totalSuggestions = suggestions.length;
+    const highConfidence = suggestions.filter(s => s.confidence === 'Alta').length;
+    const mediumConfidence = suggestions.filter(s => s.confidence === 'Média').length;
+    const lowConfidence = suggestions.filter(s => s.confidence === 'Baixa').length;
+    
+    html += `
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3><i class="fas fa-chart-pie"></i> Resumo das Sugestões</h3>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-lightbulb fa-2x mb-2"></i>
+                        <h4>${totalSuggestions}</h4>
+                        <p class="mb-0">Total de Sugestões</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-star fa-2x mb-2"></i>
+                        <h4>${highConfidence}</h4>
+                        <p class="mb-0">Alta Confiança</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-star-half-alt fa-2x mb-2"></i>
+                        <h4>${mediumConfidence}</h4>
+                        <p class="mb-0">Média Confiança</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card animate-fade-in-up">
+                    <div class="card-body text-center">
+                        <i class="fas fa-star fa-2x mb-2"></i>
+                        <h4>${lowConfidence}</h4>
+                        <p class="mb-0">Baixa Confiança</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Exibir sugestões por categoria
+    Object.entries(groupedSuggestions).forEach(([category, categorySuggestions]) => {
+        const categoryIcon = getCategoryIcon(category);
+        const categoryColor = getCategoryColor(category);
+        
+        html += `
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h3><i class="${categoryIcon} text-${categoryColor}"></i> ${category}</h3>
+                    <div class="row">
+        `;
+        
+        categorySuggestions.forEach((suggestion, index) => {
+            const confidenceColor = getConfidenceColor(suggestion.confidence);
+            const confidenceIcon = getConfidenceIcon(suggestion.confidence);
+            
+            html += `
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 suggestion-card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="${confidenceIcon}"></i> ${suggestion.idea}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">${suggestion.description}</p>
+                            <div class="mb-2">
+                                <span class="badge">
+                                    Confiança: ${suggestion.confidence}
+                                </span>
+                            </div>
+                            <small class="text-muted">
+                                <i class="fas fa-chart-line"></i> ${suggestion.based_on}
+                            </small>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-sm" title="Em Breve" data-bs-toggle="tooltip">
+                                <i class="fas fa-expand-arrows-alt"></i> Expandir Ideia
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += `
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    // Seção de dicas para implementação
+    html += `
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card tips-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-rocket"></i> Dicas para Implementação</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-check-circle" style="color: var(--blue-dark);"></i> Antes de começar:</h6>
+                                <ul>
+                                    <li>Valide a ideia com potenciais usuários</li>
+                                    <li>Pesquise a concorrência existente</li>
+                                    <li>Defina o MVP (Produto Mínimo Viável)</li>
+                                    <li>Escolha as tecnologias adequadas</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-users" style="color: var(--blue-dark);"></i> Engajamento na comunidade:</h6>
+                                <ul>
+                                    <li>Poste sua ideia no TabNews com tag PITCH</li>
+                                    <li>Peça feedback da comunidade</li>
+                                    <li>Documente o processo de desenvolvimento</li>
+                                    <li>Compartilhe aprendizados e desafios</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    
+    // Inicializar tooltips após renderizar o conteúdo
+    setTimeout(initializeTooltips, 100);
+}
+
+function getCategoryIcon(category) {
+    const icons = {
+        'Tecnologia': 'fas fa-code',
+        'Lacuna de Mercado': 'fas fa-gap',
+        'Inovação': 'fas fa-rocket',
+        'Negócio': 'fas fa-business-time',
+        'Outras': 'fas fa-lightbulb'
+    };
+    return icons[category] || 'fas fa-lightbulb';
+}
+
+function getCategoryColor(category) {
+    const colors = {
+        'Tecnologia': 'light',
+        'Lacuna de Mercado': 'light',
+        'Inovação': 'light',
+        'Negócio': 'light',
+        'Outras': 'light'
+    };
+    return colors[category] || 'light';
+}
+
+function getConfidenceColor(confidence) {
+    const colors = {
+        'Alta': 'light',
+        'Média': 'light',
+        'Baixa': 'light'
+    };
+    return colors[confidence] || 'light';
+}
+
+function getConfidenceIcon(confidence) {
+    const icons = {
+        'Alta': 'fas fa-star',
+        'Média': 'fas fa-star-half-alt',
+        'Baixa': 'far fa-star'
+    };
+    return icons[confidence] || 'far fa-star';
+}
+
+function expandIdea(category, index) {
+    // Função para expandir uma ideia (pode ser implementada para mostrar mais detalhes)
+    alert(`Funcionalidade em desenvolvimento: Expandir ideia da categoria "${category}", índice ${index}`);
+}
+
+// Função global para inicializar tooltips
+function initializeTooltips() {
+    // Destruir tooltips existentes primeiro
+    var existingTooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    existingTooltips.forEach(function(el) {
+        var tooltip = bootstrap.Tooltip.getInstance(el);
+        if (tooltip) {
+            tooltip.dispose();
+        }
+    });
+    
+    // Criar novas tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+        new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+}
+
+// Inicializar página
+document.addEventListener('DOMContentLoaded', function() {
+    loadSuggestions();
+});
+</script>
+{% endblock %}

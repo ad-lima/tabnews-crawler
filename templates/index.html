@@ -1,0 +1,566 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="jumbotron text-white p-5 rounded mb-4">
+            <h1 class="display-4"><i class="fas fa-rocket"></i> My Crawler - TabNews</h1>
+            <p class="lead">Descubra as melhores ideias PITCH da comunidade TabNews</p>
+            <hr class="my-4" style="border-color: rgba(255,255,255,0.3);">
+            <p>Explore rankings, tendências e sugestões baseadas nas ideias mais populares da comunidade.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas -->
+<div class="row mb-4" id="stats-section">
+    <div class="col-12">
+        <h2><i class="fas fa-chart-bar"></i> Estatísticas Gerais</h2>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-file-alt fa-2x mb-2"></i>
+                <h4 id="total-posts">-</h4>
+                <p class="mb-0">Posts PITCH</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-coins fa-2x mb-2"></i>
+                <h4 id="total-tabcoins">-</h4>
+                <p class="mb-0">Total Tabcoins</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-comments fa-2x mb-2"></i>
+                <h4 id="total-comments">-</h4>
+                <p class="mb-0">Total Comentários</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-2x mb-2"></i>
+                <h4 id="unique-authors">-</h4>
+                <p class="mb-0">Autores Únicos</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilos personalizados para a paginação e busca */
+    .pagination .page-link {
+        color: var(--blue-dark) !important;
+        border: 2px solid var(--gray-medium) !important;
+        border-radius: 6px !important;
+        margin: 0 2px !important;
+        font-weight: 600 !important;
+        transition: all var(--transition-fast) !important;
+        background-color: var(--white-pure) !important;
+    }
+    .pagination .page-link:hover {
+        background-color: var(--gold-metallic) !important;
+        border-color: var(--blue-dark) !important;
+        color: var(--blue-dark) !important;
+    }
+    .pagination .page-item.active .page-link {
+        background: linear-gradient(135deg, var(--blue-dark) 0%, #2a3447 100%) !important;
+        border-color: var(--gold-metallic) !important;
+        color: var(--white-pure) !important;
+    }
+    .pagination .page-item.disabled .page-link {
+        color: var(--gray-medium) !important;
+        background-color: transparent !important;
+        border-color: var(--gray-medium) !important;
+        opacity: 0.6 !important;
+    }
+    
+    /* Estilos personalizados para o novo layout de filtros */
+    .filter-panel {
+        background: linear-gradient(135deg, var(--white-pure) 0%, var(--gray-light) 100%);
+        border: 2px solid rgba(201, 168, 106, 0.25);
+        border-radius: var(--border-radius);
+        padding: 1.25rem;
+        box-shadow: var(--shadow-light);
+        margin-bottom: 2rem;
+    }
+    .custom-search-bar {
+        display: flex;
+        align-items: center;
+        background-color: #f2f2f2;
+        border: 2px solid var(--gold-metallic);
+        border-radius: 24px;
+        padding: 0 18px;
+        height: 48px;
+        transition: all var(--transition-normal);
+    }
+    .custom-search-bar:focus-within {
+        border-color: var(--blue-dark);
+        background-color: var(--white-pure);
+        box-shadow: 0 0 0 0.2rem rgba(26, 34, 54, 0.15);
+    }
+    .custom-search-icon {
+        color: var(--blue-dark);
+        font-size: 1.2rem;
+        margin-right: 12px;
+    }
+    .custom-search-input {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 1rem;
+        color: var(--blue-dark);
+        width: 100%;
+        height: 100%;
+        padding: 0;
+    }
+    .custom-search-input:focus {
+        outline: none !important;
+    }
+    .custom-clear-btn {
+        border: none;
+        background: transparent;
+        color: var(--gray-medium);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        padding: 4px 8px;
+        transition: color var(--transition-fast);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .custom-clear-btn:hover {
+        color: var(--blue-dark);
+    }
+    .custom-sort-bar {
+        display: flex;
+        background-color: #f2f2f2;
+        border: 2px solid var(--gold-metallic);
+        border-radius: 24px;
+        overflow: hidden;
+        height: 48px;
+    }
+    .custom-sort-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: var(--blue-dark);
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all var(--transition-normal);
+        position: relative;
+        outline: none !important;
+    }
+    .custom-sort-btn:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 25%;
+        height: 50%;
+        width: 1.5px;
+        background-color: var(--gold-metallic);
+        opacity: 0.7;
+    }
+    .custom-sort-btn i {
+        font-size: 1.1rem;
+        color: var(--blue-dark);
+        transition: color var(--transition-fast);
+    }
+    .custom-sort-btn.active {
+        background: var(--blue-dark) !important;
+        color: var(--white-pure) !important;
+    }
+    .custom-sort-btn.active i {
+        color: var(--gold-metallic) !important;
+    }
+    .custom-sort-btn:not(.active):hover {
+        background-color: rgba(201, 168, 106, 0.1);
+    }
+</style>
+
+<!-- Posts Recentes -->
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="section-title"><i class="fas fa-list"></i> Explorar Posts PITCH</h2>
+            <div class="d-flex align-items-center">
+                <span class="text-muted small me-2 d-none d-sm-inline">Itens por página:</span>
+                <select id="limit-select" class="form-select form-select-sm" style="width: auto; border: 2px solid var(--gray-medium);" onchange="changeLimit(this.value)">
+                    <option value="12" selected>12</option>
+                    <option value="24">24</option>
+                    <option value="48">48</option>
+                    <option value="96">96</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- Painel de Filtros e Busca -->
+        <div class="filter-panel mb-4 animate-fade-in-up">
+            <div class="row g-3 align-items-center">
+                <!-- Barra de Busca (Pill-shaped) -->
+                <div class="col-md-7 col-lg-8">
+                    <div class="custom-search-bar mb-3 mb-md-0">
+                        <i class="fas fa-search custom-search-icon"></i>
+                        <input type="text" id="search-input" class="custom-search-input" placeholder="Pesquisar nos Posts..." oninput="onSearchInput()">
+                        <button type="button" id="clear-search-btn" class="custom-clear-btn" onclick="clearSearch()" style="display: none;">
+                            <i class="fas fa-times"></i> Limpar
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Barra de Ordenação (Pill-shaped) -->
+                <div class="col-md-5 col-lg-4">
+                    <div class="custom-sort-bar">
+                        <button type="button" id="btn-sort-tabcoins" class="custom-sort-btn active" onclick="setSort('tabcoins')">
+                            <i class="fas fa-coins"></i> Populares
+                        </button>
+                        <button type="button" id="btn-sort-comments" class="custom-sort-btn" onclick="setSort('comments')">
+                            <i class="fas fa-comment-dots"></i> Comentários
+                        </button>
+                        <button type="button" id="btn-sort-date" class="custom-sort-btn" onclick="setSort('date')">
+                            <i class="far fa-clock"></i> Recentes
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Info do Filtro -->
+            <div id="search-results-info" class="mt-3 text-muted small text-center" style="display: none; font-weight: 500;">
+                <i class="fas fa-info-circle text-primary"></i> <span id="results-count">0</span> posts encontrados correspondentes a "<strong id="search-term-display"></strong>".
+            </div>
+        </div>
+        
+        <div id="posts-loading" class="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Carregando...</span>
+            </div>
+            <p>Carregando posts...</p>
+        </div>
+        
+        <div id="posts-container" class="row" style="display: none;">
+            <!-- Posts serão carregados aqui via JavaScript -->
+        </div>
+
+        <!-- Paginação -->
+        <div id="pagination-section" class="row mt-4" style="display: none;">
+            <div class="col-12 d-flex justify-content-between align-items-center flex-wrap">
+                <div class="mb-3 text-muted small fw-500">
+                    Mostrando de <span id="showing-start">0</span> a <span id="showing-end">0</span> de um total de <span id="total-posts-count">0</span> posts
+                </div>
+                <nav aria-label="Navegação de posts">
+                    <ul class="pagination mb-3" id="pagination-list">
+                        <!-- Itens de paginação inseridos via JS -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentSort = 'tabcoins';
+let currentSearch = '';
+let currentPage = 1;
+let currentLimit = 12;
+let searchDebounceTimeout = null;
+
+// Carregar estatísticas
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('total-posts').textContent = data.stats.total_posts || 0;
+            document.getElementById('total-tabcoins').textContent = data.stats.total_tabcoins || 0;
+            document.getElementById('total-comments').textContent = data.stats.total_comments || 0;
+            document.getElementById('unique-authors').textContent = data.stats.unique_authors || 0;
+        }
+    } catch (error) {
+        console.error('Erro ao carregar estatísticas:', error);
+    }
+}
+
+// Carregar posts
+async function loadPosts() {
+    // Atualizar botões ativos de ordenação
+    try {
+        ['tabcoins', 'comments', 'date'].forEach(sortType => {
+            const btn = document.getElementById(`btn-sort-${sortType}`);
+            if (btn) {
+                if (sortType === currentSort) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            }
+        });
+    } catch (error) {
+        console.log('Erro ao atualizar botões:', error);
+    }
+    
+    // Mostrar loading
+    document.getElementById('posts-loading').style.display = 'block';
+    document.getElementById('posts-container').style.display = 'none';
+    document.getElementById('pagination-section').style.display = 'none';
+    
+    try {
+        const params = new URLSearchParams({
+            sort: currentSort,
+            limit: currentLimit,
+            page: currentPage
+        });
+        if (currentSearch) {
+            params.append('q', currentSearch);
+        }
+
+        const response = await fetch(`/api/posts?${params.toString()}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            displayPosts(data.posts);
+            displayPagination(data.total, data.page, data.limit);
+            
+            // Exibir ou ocultar info do filtro de busca
+            const resultsInfo = document.getElementById('search-results-info');
+            if (currentSearch) {
+                document.getElementById('results-count').textContent = data.total;
+                document.getElementById('search-term-display').textContent = currentSearch;
+                resultsInfo.style.display = 'block';
+                document.getElementById('clear-search-btn').style.display = 'block';
+            } else {
+                resultsInfo.style.display = 'none';
+                document.getElementById('clear-search-btn').style.display = 'none';
+            }
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (error) {
+        console.error('Erro ao carregar posts:', error);
+        document.getElementById('posts-container').innerHTML = 
+            '<div class="col-12"><div class="alert alert-danger">Erro ao carregar posts. Verifique se o crawler foi executado.</div></div>';
+    } finally {
+        document.getElementById('posts-loading').style.display = 'none';
+        document.getElementById('posts-container').style.display = 'flex';
+    }
+}
+
+// Exibir posts
+function displayPosts(posts) {
+    const container = document.getElementById('posts-container');
+    
+    if (posts.length === 0) {
+        container.innerHTML = '<div class="col-12"><div class="alert alert-info"><i class="fas fa-info-circle"></i> Nenhum post encontrado para os filtros selecionados.</div></div>';
+        return;
+    }
+    
+    container.innerHTML = posts.map(post => `
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="card-title">${escapeHTML(post.title || 'Sem título')}</h6>
+                    <p class="card-text text-muted small">
+                        Por: <strong>${escapeHTML(post.owner_username || 'Anônimo')}</strong> • ${formatDate(post.published_at)}
+                    </p>
+                    <div class="mb-2">
+                        <span class="badge me-1 score-badge">
+                            <i class="fas fa-coins"></i> ${post.tabcoins || 0}
+                        </span>
+                        <span class="badge me-1 score-badge">
+                            <i class="fas fa-comments"></i> ${post.children_deep_count || 0}
+                        </span>
+                    </div>
+                    <p class="card-text small">${snippetText(post.body || '')}</p>
+                </div>
+                <div class="card-footer">
+                    <a href="${post.url || '#'}" target="_blank" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-external-link-alt"></i> Ver no TabNews
+                    </a>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Exibir paginação
+function displayPagination(total, page, limit) {
+    const totalPages = Math.ceil(total / limit);
+    const paginationList = document.getElementById('pagination-list');
+    const paginationSection = document.getElementById('pagination-section');
+    
+    // Atualizar rótulos
+    const showingStart = total === 0 ? 0 : (page - 1) * limit + 1;
+    const showingEnd = Math.min(page * limit, total);
+    document.getElementById('showing-start').textContent = showingStart;
+    document.getElementById('showing-end').textContent = showingEnd;
+    document.getElementById('total-posts-count').textContent = total;
+    
+    if (totalPages <= 1) {
+        paginationSection.style.display = 'none';
+        return;
+    }
+    
+    paginationSection.style.display = 'block';
+    paginationList.innerHTML = '';
+    
+    // Botão Anterior
+    const prevLi = document.createElement('li');
+    prevLi.className = `page-item ${page === 1 ? 'disabled' : ''}`;
+    prevLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="changePage(${page - 1})"><i class="fas fa-chevron-left"></i></a>`;
+    paginationList.appendChild(prevLi);
+    
+    // Números das páginas com limite visível de 5 botões
+    const maxVisiblePages = 5;
+    let startPage = Math.max(1, page - 2);
+    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+    if (endPage - startPage + 1 < maxVisiblePages) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+    
+    if (startPage > 1) {
+        const firstLi = document.createElement('li');
+        firstLi.className = 'page-item';
+        firstLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="changePage(1)">1</a>`;
+        paginationList.appendChild(firstLi);
+        
+        if (startPage > 2) {
+            const ellipsisLi = document.createElement('li');
+            ellipsisLi.className = 'page-item disabled';
+            ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+            paginationList.appendChild(ellipsisLi);
+        }
+    }
+    
+    for (let p = startPage; p <= endPage; p++) {
+        const li = document.createElement('li');
+        li.className = `page-item ${p === page ? 'active' : ''}`;
+        li.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="changePage(${p})">${p}</a>`;
+        paginationList.appendChild(li);
+    }
+    
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            const ellipsisLi = document.createElement('li');
+            ellipsisLi.className = 'page-item disabled';
+            ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+            paginationList.appendChild(ellipsisLi);
+        }
+        
+        const lastLi = document.createElement('li');
+        lastLi.className = 'page-item';
+        lastLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="changePage(${totalPages})">${totalPages}</a>`;
+        paginationList.appendChild(lastLi);
+    }
+    
+    // Botão Próximo
+    const nextLi = document.createElement('li');
+    nextLi.className = `page-item ${page === totalPages ? 'disabled' : ''}`;
+    nextLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="changePage(${page + 1})"><i class="fas fa-chevron-right"></i></a>`;
+    paginationList.appendChild(nextLi);
+}
+
+// Manipulação do input de busca com debounce
+function onSearchInput() {
+    clearTimeout(searchDebounceTimeout);
+    searchDebounceTimeout = setTimeout(() => {
+        currentSearch = document.getElementById('search-input').value.trim();
+        currentPage = 1;
+        loadPosts();
+    }, 300);
+}
+
+// Limpar filtros de busca
+function clearSearch() {
+    document.getElementById('search-input').value = '';
+    currentSearch = '';
+    currentPage = 1;
+    loadPosts();
+}
+
+// Alterar ordenação
+function setSort(sortBy) {
+    if (currentSort !== sortBy) {
+        currentSort = sortBy;
+        currentPage = 1;
+        loadPosts();
+        
+        // Scroll suave para o topo da listagem
+        document.getElementById('section-title').scrollIntoView({
+            behavior: 'smooth'
+        });
+    }
+}
+
+// Alterar limite de itens
+function changeLimit(limit) {
+    currentLimit = parseInt(limit);
+    currentPage = 1;
+    loadPosts();
+}
+
+// Alterar página atual
+function changePage(page) {
+    currentPage = page;
+    loadPosts();
+    
+    // Scroll suave para o topo da listagem
+    document.getElementById('section-title').scrollIntoView({
+        behavior: 'smooth'
+    });
+}
+
+// Recortar texto para exibir resumo
+function snippetText(text) {
+    if (!text) return 'Sem conteúdo';
+    const cleanText = text.replace(/[#*`\[\]\-]/g, ''); // Limpar markdown básico
+    if (cleanText.length <= 120) return escapeHTML(cleanText);
+    return escapeHTML(cleanText.substring(0, 120)) + '...';
+}
+
+// Escapar HTML para evitar XSS
+function escapeHTML(str) {
+    return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+// Formatar data
+function formatDate(dateString) {
+    if (!dateString) return 'Data não disponível';
+    
+    try {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('pt-BR');
+    } catch {
+        return 'Data inválida';
+    }
+}
+
+// Inicializar página
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats();
+    loadPosts();
+});
+</script>
+{% endblock %}
